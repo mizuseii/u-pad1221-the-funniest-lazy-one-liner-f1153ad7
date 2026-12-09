@@ -4,6 +4,8 @@ Writes a single original lazy one-liner to /output/entry.txt.
 
 Deterministic: no network, no randomness, no environment input beyond the
 output directory. The line is 63 characters, one line, no trailing newline.
+The read-back gate checks byte identity, exact byte length, and that the
+file does not end with a newline.
 """
 
 import os
@@ -25,10 +27,15 @@ def main() -> None:
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(ENTRY)
 
-    # Read-back verification: raw bytes byte-identical to the entry.
+    # Read-back verification: raw bytes byte-identical to the entry, with
+    # no trailing newline and an exact byte length match.
     with open(path, "rb") as f:
         raw = f.read()
     assert raw == ENTRY.encode("utf-8"), "read-back mismatch"
+    assert len(raw) == len(ENTRY.encode("utf-8")), "read-back length mismatch"
+    assert not raw.endswith(b"\n") and not raw.endswith(b"\r"), (
+        "entry must not end with a newline"
+    )
     assert raw.decode("utf-8") == ENTRY, "read-back decode mismatch"
 
 
